@@ -1,6 +1,6 @@
 /* Sin descubrir ED (PWA): guarda la app para abrirla sin conexión.
    Los datos de EDSM siempre se piden en vivo a la red. */
-var CACHE = "sin-descubrir-ed-v11";
+var CACHE = "sin-descubrir-ed-v12";
 var ARCHIVOS = [
   "./",
   "./index.html",

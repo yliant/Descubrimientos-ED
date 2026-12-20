@@ -97,7 +97,7 @@
 
   <footer>Datos en vivo de <a href="https://www.edsm.net" target="_blank" rel="noreferrer">EDSM</a>.<br>
   «Sin descubrir» = sin cuerpos registrados: probablemente nadie lo ha subido aún.<br>
-  App creada por Yliant Boulanne Varassona · v11</footer>
+  App creada por Yliant Boulanne Varassona · v12</footer>
 </main>
 
 <script>
@@ -203,10 +203,17 @@ function load(name) {
        "&radius=" + state.radius + "&showCoordinates=1")
     .then(function (list) {
       if (seq !== loadSeq) return;
-      var arr = (Array.isArray(list) ? list : [])
+      var todos = (Array.isArray(list) ? list : [])
         .filter(function (x) { return x.name && x.name.toLowerCase() !== name.toLowerCase(); })
-        .sort(function (a, b) { return a.distance - b.distance; })
-        .slice(0, 300);
+        .sort(function (a, b) { return a.distance - b.distance; });
+      state.muestreo = todos.length > 120;
+      var arr = todos;
+      if (state.muestreo) {
+        arr = [];
+        for (var i = 0; i < 120; i++) {
+          arr.push(todos[Math.floor(i * todos.length / 120)]);
+        }
+      }
       state.systems = [];
       state.total = arr.length;
       render();
@@ -324,7 +331,8 @@ function render() {
   if (state.loading) {
     head += "<br>Comprobando los más cercanos… " + state.checked + " comprobados, " + interesting.length + " encontrados. Puede tardar un minuto.";
   } else if (state.total) {
-    head += "<br>" + interesting.length + " sin descubrir o parciales de " + state.checked + " comprobados.";
+    head += "<br>" + interesting.length + " sin descubrir o parciales de " + state.checked + " comprobados." +
+      (state.muestreo ? "<br>Zona densa: muestreo repartido por todo el radio." : "");
   } else {
     head += "<br>Sin sistemas registrados en ese radio.";
   }
