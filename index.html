@@ -97,7 +97,7 @@
 
   <footer>Datos en vivo de <a href="https://www.edsm.net" target="_blank" rel="noreferrer">EDSM</a>.<br>
   «Sin descubrir» = sin cuerpos registrados: probablemente nadie lo ha subido aún.<br>
-  App creada por Yliant Boulanne Varassona · v4</footer>
+  App creada por Yliant Boulanne Varassona · v5</footer>
 </main>
 
 <script>
@@ -315,7 +315,10 @@ function render() {
     head += "<br>Sin sistemas registrados en ese radio.";
   }
   statusEl.innerHTML = head;
-  var show = state.filter === "todos" ? state.systems : interesting;
+  var conPlanetas = function (x) {
+    return !(x._state && x._state !== "undisc" && x._state !== "error" && x._planets === 0);
+  };
+  var show = (state.filter === "todos" ? state.systems : interesting).filter(conPlanetas);
   listaEl.innerHTML = show.map(systemHtml).join("") ||
     (state.loading ? "" : '<p class="status">Ninguno sin descubrir o parcial en este radio. Prueba con más distancia.</p>');
 }
