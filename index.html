@@ -97,7 +97,7 @@
 
   <footer>Datos en vivo de <a href="https://www.edsm.net" target="_blank" rel="noreferrer">EDSM</a>.<br>
   «Sin descubrir» = sin cuerpos registrados: probablemente nadie lo ha subido aún.<br>
-  App creada por Yliant Boulanne Varassona · v6</footer>
+  App creada por Yliant Boulanne Varassona · v7</footer>
 </main>
 
 <script>
@@ -264,7 +264,7 @@ function classify(x, d) {
 
 /* ---------- Pintado ---------- */
 function systemHtml(x) {
-  var cls = x._state === "undisc" ? " undisc" : x._state === "partial" ? " partial" : "";
+  var cls = (x._state === "undisc" || x._undiscPlanets > 0) ? " undisc" : x._state === "partial" ? " partial" : "";
   var lines = "";
   if (!x._state) {
     lines = "<p>Comprobando…</p>";
