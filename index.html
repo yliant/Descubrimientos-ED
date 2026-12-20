@@ -97,7 +97,7 @@
 
   <footer>Datos en vivo de <a href="https://www.edsm.net" target="_blank" rel="noreferrer">EDSM</a>.<br>
   «Sin descubrir» = sin cuerpos registrados: probablemente nadie lo ha subido aún.<br>
-  App creada por Yliant Boulanne Varassona · v14</footer>
+  App creada por Yliant Boulanne Varassona · v15</footer>
 </main>
 
 <script>
@@ -352,7 +352,9 @@ function systemHtml(x) {
     lines += "<p>Planetas pisados: no consta en los datos públicos.</p>";
   }
   return '<article class="sys hud-sm' + cls + '">' +
-    "<h2>" + esc(x.name) + "</h2>" +
+    (cls === " undisc"
+      ? '<h2 data-go="' + esc(x.name) + '" style="cursor:pointer" title="Buscar desde aquí">' + esc(x.name) + "</h2>"
+      : "<h2>" + esc(x.name) + "</h2>") +
     '<p class="dist">a ' + fmt(x.distance, 1) + " al de " + esc(state.current) + "</p>" +
     lines +
     '<div class="acts">' +
@@ -385,7 +387,7 @@ function render() {
 
 listaEl.addEventListener("click", function (ev) {
   var copy = ev.target.closest("button[data-copy]");
-  var go = ev.target.closest("button[data-go]");
+  var go = ev.target.closest("[data-go]");
   if (copy) {
     var done = function () { copy.textContent = "¡Copiado!"; };
     if (navigator.clipboard && navigator.clipboard.writeText) {
