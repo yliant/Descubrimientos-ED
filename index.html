@@ -97,7 +97,7 @@
 
   <footer>Datos en vivo de <a href="https://www.edsm.net" target="_blank" rel="noreferrer">EDSM</a>.<br>
   «Sin descubrir» = sin cuerpos registrados: probablemente nadie lo ha subido aún.<br>
-  App creada por Yliant Boulanne Varassona · v9</footer>
+  App creada por Yliant Boulanne Varassona · v10</footer>
 </main>
 
 <script>
@@ -298,7 +298,7 @@ function systemHtml(x) {
       return n > 0 ? ' style="color:#3ddc84;font-weight:700"' : "";
     };
     lines += "<p" + verde(x._undiscPlanets) + ">Planetas sin descubrir: " + x._undiscPlanets + "</p>";
-    lines += "<p" + verde(x._landableUndisc) + ">Aterrizables sin descubrir: " + x._landableUndisc + "</p>";
+    lines += "<p" + verde(x._landableUndisc) + ">Aterrizables sin pisar: " + x._landableUndisc + "</p>";
     lines += "<p>Planetas pisados: no consta en los datos públicos.</p>";
   }
   return '<article class="sys hud-sm' + cls + '">' +
