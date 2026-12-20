@@ -97,7 +97,7 @@
 
   <footer>Datos en vivo de <a href="https://www.edsm.net" target="_blank" rel="noreferrer">EDSM</a>.<br>
   «Sin descubrir» = sin cuerpos registrados: probablemente nadie lo ha subido aún.<br>
-  App creada por Yliant Boulanne Varassona · v10</footer>
+  App creada por Yliant Boulanne Varassona · v11</footer>
 </main>
 
 <script>
@@ -206,8 +206,8 @@ function load(name) {
       var arr = (Array.isArray(list) ? list : [])
         .filter(function (x) { return x.name && x.name.toLowerCase() !== name.toLowerCase(); })
         .sort(function (a, b) { return a.distance - b.distance; })
-        .slice(0, 50);
-      state.systems = arr;
+        .slice(0, 300);
+      state.systems = [];
       state.total = arr.length;
       render();
       checkBodies(seq, arr.slice());
@@ -231,16 +231,21 @@ function fetchBodies(x, tries) {
       x._state = "error";
     });
 }
+function esInteresante(x) {
+  return x._state === "undisc" || x._undiscPlanets > 0;
+}
 function checkBodies(seq, queue) {
   if (seq !== loadSeq) return;
-  var batch = queue.splice(0, 4);
-  if (!batch.length) { state.loading = false; render(); return; }
+  var hallados = state.systems.filter(esInteresante).length;
+  if (!queue.length || hallados >= 20) { state.loading = false; render(); return; }
+  var batch = queue.splice(0, 6);
   Promise.allSettled(batch.map(function (x) { return fetchBodies(x, 2); }))
     .then(function () {
       if (seq !== loadSeq) return;
+      state.systems = state.systems.concat(batch);
       state.checked += batch.length;
       render();
-      setTimeout(function () { checkBodies(seq, queue); }, 400);
+      setTimeout(function () { checkBodies(seq, queue); }, 250);
     });
 }
 
@@ -267,7 +272,7 @@ function classify(x, d) {
   x._by = top || null;
   x._byCount = top ? counts[top] : 0;
   var knownTotal = x._bodyCount !== null ? x._bodyCount : bodies.length;
-  x._state = (undiscovered.length > 0 || bodies.length < knownTotal) ? "partial" : "disc";
+  x._state = undiscoveredPlanets.length > 0 ? "partial" : "disc";
 }
 
 /* ---------- Pintado ---------- */
@@ -313,15 +318,13 @@ function systemHtml(x) {
 
 function render() {
   if (!state.current) return;
-  var interesting = state.systems.filter(function (x) {
-    return x._state === "undisc" || x._state === "partial";
-  });
+  var interesting = state.systems.filter(esInteresante);
   var head = "Lista de sistemas cercanos a <b>" + esc(state.current) + "</b> (" +
     state.radius + " al)";
   if (state.loading) {
-    head += "<br>Comprobando " + state.checked + " de " + state.total + "… esta consulta puede tardar un minuto.";
+    head += "<br>Comprobando los más cercanos… " + state.checked + " comprobados, " + interesting.length + " encontrados. Puede tardar un minuto.";
   } else if (state.total) {
-    head += "<br>" + interesting.length + " sin descubrir o parciales de " + state.total + " comprobados.";
+    head += "<br>" + interesting.length + " sin descubrir o parciales de " + state.checked + " comprobados.";
   } else {
     head += "<br>Sin sistemas registrados en ese radio.";
   }
