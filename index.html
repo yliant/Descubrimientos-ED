@@ -97,7 +97,7 @@
 
   <footer>Datos en vivo de <a href="https://www.edsm.net" target="_blank" rel="noreferrer">EDSM</a>.<br>
   «Sin descubrir» = sin cuerpos registrados: probablemente nadie lo ha subido aún.<br>
-  App creada por Yliant Boulanne Varassona · v15</footer>
+  App creada por Yliant Boulanne Varassona · v16</footer>
 </main>
 
 <script>
@@ -381,11 +381,30 @@ function render() {
     return !(x._state && x._state !== "undisc" && x._state !== "error" && x._planets === 0);
   };
   var show = (state.filter === "todos" ? state.systems : interesting).filter(conPlanetas);
-  listaEl.innerHTML = show.map(systemHtml).join("") ||
+  var listaNombres = "";
+  if (interesting.length) {
+    listaNombres = '<div class="sys hud-sm" style="text-align:center">' +
+      interesting.map(function (x) {
+        return '<p style="color:#3ddc84;font-weight:700;margin:4px 0">' + esc(x.name) + "</p>";
+      }).join("") +
+      '<div class="acts"><button type="button" data-copy-list="1">Copiar lista</button></div></div>';
+  }
+  listaEl.innerHTML = listaNombres + show.map(systemHtml).join("") ||
     (state.loading ? "" : '<p class="status">Ninguno sin descubrir o parcial en este radio. Prueba con más distancia.</p>');
 }
 
 listaEl.addEventListener("click", function (ev) {
+  var copyList = ev.target.closest("button[data-copy-list]");
+  if (copyList) {
+    var nombres = state.systems.filter(esInteresante)
+      .map(function (x) { return x.name; }).join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(nombres).then(function () {
+        copyList.textContent = "¡Lista copiada!";
+      }).catch(function () {});
+    }
+    return;
+  }
   var copy = ev.target.closest("button[data-copy]");
   var go = ev.target.closest("[data-go]");
   if (copy) {
