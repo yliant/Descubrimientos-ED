@@ -1,0 +1,15 @@
+{
+  "background_color": "#0a0603",
+  "description": "Sistemas cercanos sin descubrir o parcialmente descubiertos en Elite Dangerous (datos de EDSM).",
+  "display": "standalone",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "lang": "es",
+  "name": "Descubrimientos ED",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Descubrimientos",
+  "start_url": "./",
+  "theme_color": "#0a0603"
+}

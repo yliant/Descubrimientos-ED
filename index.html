@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Descubrimientos ED</title>
+<meta name="description" content="Sistemas cercanos sin descubrir o parcialmente descubiertos en Elite Dangerous, con datos en vivo de EDSM." />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#0a0603" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Descubrimientos" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<style>
+  :root{color-scheme:dark;--bg:#0a0603;--surface:#160d05;--surface2:#1f1207;
+    --text:#f5e6d3;--dim:#b89a78;--border:#4a2c10;--accent:#ff7100;
+    --on-accent:#1a0d00;--cyan:#35c4e8;--green:#3ddc84;--gold:#f5c542;--bad:#ff4b33}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding-top:env(safe-area-inset-top,0px)}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0;padding:0;min-height:2.25rem}
+  .hud-sm{clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+  main{max-width:48rem;margin:0 auto;padding:0 1rem 2.5rem}
+  .kicker{padding-top:1.25rem;margin:0;font-size:.75rem;font-weight:700;letter-spacing:.3em;
+    text-transform:uppercase;color:var(--dim);text-align:center}
+  h1{margin:.25rem 0 0;text-align:center;font-size:1.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--accent)}
+  .sub{margin:.35rem 0 0;text-align:center;color:var(--dim);font-size:.9rem}
+  form.search{position:relative;margin-top:1rem}
+  .lbl{display:block;text-align:center;font-size:.75rem;font-weight:700;letter-spacing:.25em;
+    text-transform:uppercase;color:var(--gold);margin-bottom:.4rem}
+  .search-box{display:flex;border:1px solid var(--accent);background:var(--surface)}
+  .search-box input{flex:1;min-width:0;background:transparent;border:0;outline:none;
+    padding:.75rem 1rem;font-size:1.125rem;text-align:center}
+  .search-box input::placeholder{color:var(--dim)}
+  .suggestions{position:absolute;left:0;right:0;top:100%;z-index:10;margin-top:.25rem;
+    border:1px solid var(--border);background:var(--surface2);max-height:60vh;overflow-y:auto}
+  .suggestions button{display:block;width:100%;text-align:center;padding:.65rem 1rem;
+    font-size:1rem;border-top:1px solid var(--border)}
+  .suggestions button:first-child{border-top:0}
+  .suggestions button mark{background:none;color:var(--accent);font-weight:700}
+  .hidden{display:none!important}
+  .row{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:1rem}
+  .chip{border:1px solid var(--border);background:var(--surface);color:var(--dim);
+    padding:.5rem .9rem;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .chip.sel{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .chip.green.sel{background:var(--green);border-color:var(--green)}
+  .status{margin-top:1.25rem;text-align:center;color:var(--dim);line-height:1.6}
+  .status b{color:var(--text)}
+  .sys{margin-top:.75rem;border:1px solid var(--border);background:var(--surface);padding:.8rem 1rem;text-align:center}
+  .sys.undisc{border-color:#2e7d4f}
+  .sys.partial{border-color:#8a6d1f}
+  .sys h2{margin:0;font-size:1.1rem;text-transform:uppercase;letter-spacing:.06em;overflow-wrap:anywhere}
+  .sys.undisc h2{color:var(--green)}
+  .sys.partial h2{color:var(--gold)}
+  .sys .dist{margin:.2rem 0 0;color:var(--dim);font-size:.875rem}
+  .sys p{margin:.45rem 0 0;line-height:1.55;font-size:.95rem}
+  .sys .who{color:var(--cyan);font-weight:700}
+  .sys .acts{margin-top:.6rem;display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap}
+  .sys .acts button{border:1px solid var(--border);color:var(--dim);padding:.4rem .8rem;font-size:.85rem}
+  footer{margin-top:2rem;text-align:center;color:var(--dim);font-size:.8rem;line-height:1.6}
+  footer a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Elite Dangerous</p>
+  <h1>Descubrimientos</h1>
+  <p class="sub">Sistemas cercanos aún sin descubrir o a medias</p>
+
+  <form class="search" id="form" autocomplete="off">
+    <label class="lbl" for="sistema">Sistema actual</label>
+    <div class="search-box hud-sm">
+      <input id="sistema" type="text" autocapitalize="words" spellcheck="false"
+             placeholder="Escribe tu sistema" />
+    </div>
+    <div class="suggestions hidden" id="suggestions"></div>
+  </form>
+
+  <div class="row" id="radios" role="group" aria-label="Distancia máxima">
+    <button type="button" class="chip" data-radius="20">20 al</button>
+    <button type="button" class="chip sel" data-radius="50">50 al</button>
+    <button type="button" class="chip" data-radius="100">100 al</button>
+  </div>
+  <div class="row" id="filtros" role="group" aria-label="Filtro">
+    <button type="button" class="chip green sel" data-filter="interes">Sin descubrir y parciales</button>
+    <button type="button" class="chip" data-filter="todos">Todos</button>
+  </div>
+
+  <div class="status" id="status">Escribe tu sistema actual y elige uno de la lista.</div>
+  <div id="lista"></div>
+
+  <footer>Datos en vivo de <a href="https://www.edsm.net" target="_blank" rel="noreferrer">EDSM</a>.<br>
+  «Sin descubrir» = sin cuerpos registrados: probablemente nadie lo ha subido aún.<br>
+  App creada por Yliant Boulanne Varassona · v1</footer>
+</main>
+
+<script>
+"use strict";
+var EDSM = "https://www.edsm.net";
+var esc = function (s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+  });
+};
+var fmt = function (n, d) {
+  return n.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+};
+function edsm(path) {
+  return fetch(EDSM + path, { headers: { accept: "application/json" } })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+}
+
+var state = {
+  current: null, radius: 50, filter: "interes",
+  systems: [], checked: 0, total: 0, loading: false
+};
+try {
+  state.radius = parseInt(localStorage.getItem("sin-descubrir-radius") || "50", 10) || 50;
+  state.current = localStorage.getItem("sin-descubrir-current") || null;
+} catch (e) {}
+
+var inputEl = document.getElementById("sistema");
+var sugEl = document.getElementById("suggestions");
+var statusEl = document.getElementById("status");
+var listaEl = document.getElementById("lista");
+
+/* ---------- Sugerencias al escribir ---------- */
+var sugTimer = null, sugSeq = 0;
+inputEl.addEventListener("input", function () {
+  var q = inputEl.value.trim();
+  clearTimeout(sugTimer);
+  if (q.length < 3) { sugEl.classList.add("hidden"); return; }
+  sugTimer = setTimeout(function () {
+    var seq = ++sugSeq;
+    edsm("/api-v1/systems?systemName=" + encodeURIComponent(q)).then(function (data) {
+      if (seq !== sugSeq) return;
+      var names = (Array.isArray(data) ? data : []).map(function (x) { return x.name; }).slice(0, 10);
+      if (!names.length) { sugEl.classList.add("hidden"); return; }
+      sugEl.innerHTML = names.map(function (n) {
+        var i = n.toLowerCase().indexOf(q.toLowerCase());
+        var html = i >= 0
+          ? esc(n.slice(0, i)) + "<mark>" + esc(n.slice(i, i + q.length)) + "</mark>" + esc(n.slice(i + q.length))
+          : esc(n);
+        return '<button type="button" data-name="' + esc(n) + '">' + html + "</button>";
+      }).join("");
+      sugEl.classList.remove("hidden");
+    }).catch(function () { sugEl.classList.add("hidden"); });
+  }, 300);
+});
+sugEl.addEventListener("click", function (ev) {
+  var b = ev.target.closest("button[data-name]");
+  if (!b) return;
+  sugEl.classList.add("hidden");
+  inputEl.value = b.dataset.name;
+  load(b.dataset.name);
+});
+document.getElementById("form").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var q = inputEl.value.trim();
+  if (q) { sugEl.classList.add("hidden"); load(q); }
+});
+
+/* ---------- Distancia y filtro ---------- */
+function paintChips() {
+  document.querySelectorAll("#radios .chip").forEach(function (c) {
+    c.classList.toggle("sel", parseInt(c.dataset.radius, 10) === state.radius);
+  });
+  document.querySelectorAll("#filtros .chip").forEach(function (c) {
+    c.classList.toggle("sel", c.dataset.filter === state.filter);
+  });
+}
+document.getElementById("radios").addEventListener("click", function (ev) {
+  var b = ev.target.closest("button[data-radius]");
+  if (!b) return;
+  state.radius = parseInt(b.dataset.radius, 10);
+  try { localStorage.setItem("sin-descubrir-radius", String(state.radius)); } catch (e) {}
+  paintChips();
+  if (state.current) load(state.current);
+});
+document.getElementById("filtros").addEventListener("click", function (ev) {
+  var b = ev.target.closest("button[data-filter]");
+  if (!b) return;
+  state.filter = b.dataset.filter;
+  paintChips();
+  render();
+});
+
+/* ---------- Carga de sistemas cercanos ---------- */
+var loadSeq = 0;
+function load(name) {
+  var seq = ++loadSeq;
+  state.current = name;
+  state.systems = []; state.checked = 0; state.total = 0; state.loading = true;
+  try { localStorage.setItem("sin-descubrir-current", name); } catch (e) {}
+  render();
+  edsm("/api-v1/sphere-systems?systemName=" + encodeURIComponent(name) +
+       "&radius=" + state.radius + "&showCoordinates=1")
+    .then(function (list) {
+      if (seq !== loadSeq) return;
+      var arr = (Array.isArray(list) ? list : [])
+        .filter(function (x) { return x.name && x.name.toLowerCase() !== name.toLowerCase(); })
+        .sort(function (a, b) { return a.distance - b.distance; })
+        .slice(0, 50);
+      state.systems = arr;
+      state.total = arr.length;
+      render();
+      checkBodies(seq, arr.slice());
+    })
+    .catch(function () {
+      if (seq !== loadSeq) return;
+      state.loading = false;
+      statusEl.innerHTML = "No se ha podido consultar. Revisa el nombre del sistema.";
+      listaEl.innerHTML = "";
+    });
+}
+
+function checkBodies(seq, queue) {
+  if (seq !== loadSeq) return;
+  var batch = queue.splice(0, 8);
+  if (!batch.length) { state.loading = false; render(); return; }
+  Promise.allSettled(batch.map(function (x) {
+    return edsm("/api-system-v1/bodies?systemName=" + encodeURIComponent(x.name))
+      .then(function (d) { classify(x, d); })
+      .catch(function () { x._state = "error"; });
+  })).then(function () {
+    if (seq !== loadSeq) return;
+    state.checked += batch.length;
+    render();
+    checkBodies(seq, queue);
+  });
+}
+
+function classify(x, d) {
+  var bodies = (d && Array.isArray(d.bodies)) ? d.bodies : [];
+  x._bodies = bodies.length;
+  x._bodyCount = d && typeof d.bodyCount === "number" ? d.bodyCount : null;
+  if (!bodies.length) { x._state = "undisc"; return; }
+  var planets = bodies.filter(function (b) { return b.type === "Planet"; });
+  var undiscovered = bodies.filter(function (b) { return !b.discovery || !b.discovery.commander; });
+  var undiscoveredPlanets = planets.filter(function (b) { return !b.discovery || !b.discovery.commander; });
+  var landableUndiscovered = undiscoveredPlanets.filter(function (b) { return b.isLandable; });
+  x._planets = planets.length;
+  x._undisc = undiscovered.length;
+  x._undiscPlanets = undiscoveredPlanets.length;
+  x._landableUndisc = landableUndiscovered.length;
+  var counts = {};
+  bodies.forEach(function (b) {
+    if (b.discovery && b.discovery.commander) {
+      counts[b.discovery.commander] = (counts[b.discovery.commander] || 0) + 1;
+    }
+  });
+  var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+  x._by = top || null;
+  x._byCount = top ? counts[top] : 0;
+  var knownTotal = x._bodyCount !== null ? x._bodyCount : bodies.length;
+  x._state = (undiscovered.length > 0 || bodies.length < knownTotal) ? "partial" : "disc";
+}
+
+/* ---------- Pintado ---------- */
+function systemHtml(x) {
+  var cls = x._state === "undisc" ? " undisc" : x._state === "partial" ? " partial" : "";
+  var lines = "";
+  if (!x._state) {
+    lines = "<p>Comprobando…</p>";
+  } else if (x._state === "undisc") {
+    lines = "<p><b>Sin descubrir</b>: sin cuerpos registrados.</p>" +
+      "<p>Planetas escaneados: ninguno consta.</p>" +
+      "<p>Planetas pisados: ninguno consta.</p>";
+  } else if (x._state === "error") {
+    lines = "<p>No se ha podido comprobar.</p>";
+  } else {
+    lines = "";
+    if (x._state === "partial") {
+      lines += "<p><b>Parcialmente descubierto</b></p>";
+    }
+    if (x._by) {
+      lines += '<p>Descubierto por: <span class="who">' + esc(x._by) + "</span> (" +
+        x._byCount + " de " + x._bodies + " cuerpos)</p>";
+    }
+    lines += "<p>Cuerpos registrados: " + x._bodies +
+      (x._bodyCount !== null && x._bodyCount !== x._bodies ? " de " + x._bodyCount : "") +
+      " · Planetas: " + x._planets + "</p>";
+    lines += "<p>Planetas sin descubrir: " + x._undiscPlanets +
+      " (aterrizables: " + x._landableUndisc + ")</p>";
+    lines += "<p>Planetas pisados: no consta en los datos públicos.</p>";
+  }
+  return '<article class="sys hud-sm' + cls + '">' +
+    "<h2>" + esc(x.name) + "</h2>" +
+    '<p class="dist">a ' + fmt(x.distance, 1) + " al de " + esc(state.current) + "</p>" +
+    lines +
+    '<div class="acts">' +
+      '<button type="button" data-copy="' + esc(x.name) + '">Copiar nombre</button>' +
+      '<button type="button" data-go="' + esc(x.name) + '">Buscar desde aquí</button>' +
+    "</div></article>";
+}
+
+function render() {
+  if (!state.current) return;
+  var interesting = state.systems.filter(function (x) {
+    return x._state === "undisc" || x._state === "partial";
+  });
+  var head = "Lista de sistemas cercanos a <b>" + esc(state.current) + "</b> (" +
+    state.radius + " al)";
+  if (state.loading) {
+    head += "<br>Comprobando " + state.checked + " de " + state.total + "… esta consulta puede tardar un minuto.";
+  } else if (state.total) {
+    head += "<br>" + interesting.length + " sin descubrir o parciales de " + state.total + " comprobados.";
+  } else {
+    head += "<br>Sin sistemas registrados en ese radio.";
+  }
+  statusEl.innerHTML = head;
+  var show = state.filter === "todos" ? state.systems : interesting;
+  listaEl.innerHTML = show.map(systemHtml).join("") ||
+    (state.loading ? "" : '<p class="status">Ninguno sin descubrir o parcial en este radio. Prueba con más distancia.</p>');
+}
+
+listaEl.addEventListener("click", function (ev) {
+  var copy = ev.target.closest("button[data-copy]");
+  var go = ev.target.closest("button[data-go]");
+  if (copy) {
+    var done = function () { copy.textContent = "¡Copiado!"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(copy.dataset.copy).then(done).catch(function () {});
+    }
+  }
+  if (go) {
+    inputEl.value = go.dataset.go;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    load(go.dataset.go);
+  }
+});
+
+/* ---------- Arranque ---------- */
+paintChips();
+if (state.current) {
+  inputEl.value = state.current;
+  load(state.current);
+}
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+}
+</script>
+</body>
+</html>
