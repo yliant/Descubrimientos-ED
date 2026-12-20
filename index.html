@@ -97,7 +97,7 @@
 
   <footer>Datos en vivo de <a href="https://www.edsm.net" target="_blank" rel="noreferrer">EDSM</a>.<br>
   «Sin descubrir» = sin cuerpos registrados: probablemente nadie lo ha subido aún.<br>
-  App creada por Yliant Boulanne Varassona · v12</footer>
+  App creada por Yliant Boulanne Varassona · v13</footer>
 </main>
 
 <script>
@@ -227,12 +227,35 @@ function load(name) {
     });
 }
 
+function cacheGet(name) {
+  try {
+    var c = JSON.parse(localStorage.getItem("descubrimientos-cache") || "{}");
+    var e = c[name];
+    if (e && Date.now() - e.t < 7 * 24 * 3600 * 1000) return e.d;
+  } catch (err) {}
+  return null;
+}
+function cacheSet(name, d) {
+  try {
+    var c = JSON.parse(localStorage.getItem("descubrimientos-cache") || "{}");
+    c[name] = { t: Date.now(), d: d };
+    var keys = Object.keys(c);
+    if (keys.length > 400) {
+      keys.sort(function (a, b) { return c[a].t - c[b].t; });
+      keys.slice(0, keys.length - 400).forEach(function (k) { delete c[k]; });
+    }
+    localStorage.setItem("descubrimientos-cache", JSON.stringify(c));
+  } catch (err) {}
+}
 function fetchBodies(x, tries) {
+  var cached = cacheGet(x.name);
+  if (cached) { classify(x, cached); return Promise.resolve(); }
   return edsm("/api-system-v1/bodies?systemName=" + encodeURIComponent(x.name))
-    .then(function (d) { classify(x, d); })
+    .then(function (d) { cacheSet(x.name, d); classify(x, d); })
     .catch(function () {
       if (tries > 0) {
-        return new Promise(function (res) { setTimeout(res, 1500); })
+        var espera = (4 - tries) * 4000;
+        return new Promise(function (res) { setTimeout(res, espera); })
           .then(function () { return fetchBodies(x, tries - 1); });
       }
       x._state = "error";
@@ -245,14 +268,14 @@ function checkBodies(seq, queue) {
   if (seq !== loadSeq) return;
   var hallados = state.systems.filter(esInteresante).length;
   if (!queue.length || hallados >= 20) { state.loading = false; render(); return; }
-  var batch = queue.splice(0, 6);
-  Promise.allSettled(batch.map(function (x) { return fetchBodies(x, 2); }))
+  var batch = queue.splice(0, 2);
+  Promise.allSettled(batch.map(function (x) { return fetchBodies(x, 3); }))
     .then(function () {
       if (seq !== loadSeq) return;
       state.systems = state.systems.concat(batch);
       state.checked += batch.length;
       render();
-      setTimeout(function () { checkBodies(seq, queue); }, 250);
+      setTimeout(function () { checkBodies(seq, queue); }, 700);
     });
 }
 
